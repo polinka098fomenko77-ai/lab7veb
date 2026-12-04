@@ -4,11 +4,16 @@ services:
     restart: unless-stopped
     env_file: ./.env
     # значення з .env підставляє Compose і передає серверу як аргументи командного рядка
-    command: node src/server.js --host ${SERVER_HOST} --port ${SERVER_PORT} --photos-dir ${PHOTOS_DIR}
+    # nodemon перезапускає сервер після змін у коді, --inspect відкриває порт 9229 для дебагера
+    command: npm run dev -- --host ${SERVER_HOST} --port ${SERVER_PORT} --photos-dir ${PHOTOS_DIR}
     ports:
       - "${SERVER_PORT}:${SERVER_PORT}"
+      - "9229:9229"
     volumes:
       - photos:${PHOTOS_DIR}
+      - ./src:/usr/src/app/src
+      - ./public:/usr/src/app/public
+      - ./openapi.yaml:/usr/src/app/openapi.yaml
     depends_on:
       - db
 
