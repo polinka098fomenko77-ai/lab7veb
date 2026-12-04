@@ -9,6 +9,7 @@ const { parseArgs } = require('./cli');
 const db = require('./db');
 const formsRouter = require('./routes/forms');
 const { createItemsRouter } = require('./routes/items');
+const searchRouter = require('./routes/search');
 const { methodNotAllowed, notFound, errorHandler } = require('./errors');
 
 const { host, port, photosDir } = parseArgs();
@@ -23,6 +24,7 @@ app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
 
 app.use(formsRouter);
 app.use('/items', createItemsRouter(photosDir));
+app.use(searchRouter);
 
 app.route('/health').get(async (req, res) => {
   try {
