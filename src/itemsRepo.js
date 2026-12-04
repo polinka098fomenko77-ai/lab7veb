@@ -24,9 +24,20 @@ function findById(id) {
   return db.oneOrNone('SELECT * FROM items WHERE id = $1', [id]);
 }
 
+function update(id, name, description) {
+  return db.oneOrNone(
+    `UPDATE items
+     SET name = COALESCE($2, name), description = COALESCE($3, description)
+     WHERE id = $1
+     RETURNING *`,
+    [id, name, description]
+  );
+}
+
 module.exports = {
   toItem,
   create,
   findAll,
   findById,
+  update,
 };

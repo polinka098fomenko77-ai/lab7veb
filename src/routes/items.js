@@ -89,8 +89,31 @@ function createItemsRouter(photosDir) {
       const row = await getItemOr404(parseId(req.params.id));
       res.json(repo.toItem(row));
     })
+    .patch(express.json(), async (req, res) => {
+      const id = parseId(req.params.id);
+      if (!req.is('application/json')) {
+        throw new HttpError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Очікується тіло application/json');
+      }
+      const body = req.body;
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+        throw new HttpError(400, 'INVALID_JSON', 'Тіло запиту має бути JSON-обʼєктом');
+      }
+      checkAllowedFields(body, ['name', 'description']);
+      if (body.name === undefined && body.description === undefined) {
+        throw new HttpError(400, 'NO_FIELDS', 'Передайте хоча б одне поле: name або description');
+      }
+      const name = body.name === undefined ? null : checkName(body.name);
+      const description = body.description === undefined ? null : checkDescription(body.description);
+
+      const row = await repo.update(id, name, description);
+      if (!row) {
+        throw new HttpError(404, 'ITEM_NOT_FOUND', `Річ з id ${id} не знайдено`);
+      }
+      res.json(repo.toItem(row));
+    })
     .all(methodNotAllowed([
       'GET', 'HEAD',
+      'PATCH',
     ]));
 
   return router;
