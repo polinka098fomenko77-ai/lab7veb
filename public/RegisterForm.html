@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Register Form</title>
+</head>
+<body>
+  <h2>Register Inventory Item</h2>
+  <form method="post" action="/items" enctype="multipart/form-data">
+    <label for="inventory_name_input">Name:</label><br>
+    <input type="text" id="inventory_name_input" name="inventory_name" maxlength="100" required><br><br>
+
+    <label for="description_input">Description:</label><br>
+    <textarea id="description_input" name="description" rows="4" cols="40" maxlength="1000"></textarea><br><br>
+
+    <label for="photo_input">Photo:</label><br>
+    <input type="file" id="photo_input" name="photo" accept="image/jpeg,image/png,image/gif,image/webp"><br><br>
+
+    <button type="submit">Register</button>
+  </form>
+</body>
+</html>
