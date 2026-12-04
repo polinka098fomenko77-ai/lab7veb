@@ -1,7 +1,10 @@
 require('dotenv').config({ quiet: true });
 
 const fs = require('fs');
+const path = require('path');
 const express = require('express');
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yaml');
 const { parseArgs } = require('./cli');
 const db = require('./db');
 
@@ -11,6 +14,9 @@ const { host, port, photosDir } = parseArgs();
 fs.mkdirSync(photosDir, { recursive: true });
 
 const app = express();
+
+const openapi = YAML.parse(fs.readFileSync(path.join(__dirname, '..', 'openapi.yaml'), 'utf8'));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
 
 app.get('/health', async (req, res) => {
   try {

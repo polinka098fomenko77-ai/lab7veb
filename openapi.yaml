@@ -1,0 +1,301 @@
+openapi: 3.0.3
+info:
+  title: Сервіс інвентаризації
+  version: 1.0.0
+  description: |
+    Облік речей: назва, опис і фото. Фото — підресурс речі (`/items/{id}/photo`),
+    у JSON про річ передається лише посилання на нього (`photoUrl`).
+servers:
+  - url: http://localhost:3000
+
+tags:
+  - name: Items
+  - name: Photo
+  - name: Search
+  - name: Forms
+  - name: Service
+
+paths:
+  /items:
+    get:
+      tags: [Items]
+      summary: Перелік усіх речей
+      operationId: listItems
+      responses:
+        '200':
+          description: Масив речей (може бути порожнім)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Item' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [Items]
+      summary: Зареєструвати нову річ
+      operationId: createItem
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [inventory_name]
+              properties:
+                inventory_name:
+                  type: string
+                  maxLength: 100
+                  description: Назва речі
+                description:
+                  type: string
+                  maxLength: 1000
+                photo:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG, GIF або WebP, до 5 МБ
+      responses:
+        '201':
+          description: Річ створено
+          headers:
+            Location:
+              description: Шлях до створеної речі
+              schema: { type: string, example: /items/1 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /items/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [Items]
+      summary: Отримати одну річ
+      operationId: getItem
+      responses:
+        '200':
+          description: Річ
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      tags: [Items]
+      summary: Змінити назву та/або опис
+      operationId: updateItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ItemPatch' }
+      responses:
+        '200':
+          description: Річ після зміни
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      tags: [Items]
+      summary: Видалити річ разом із фото
+      operationId: deleteItem
+      responses:
+        '204':
+          description: Річ видалено
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /items/{id}/photo:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [Photo]
+      summary: Отримати фото речі
+      operationId: getPhoto
+      responses:
+        '200':
+          description: Зображення
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/gif: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    put:
+      tags: [Photo]
+      summary: Додати або замінити фото
+      operationId: putPhoto
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Фото замінено
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '201':
+          description: Фото додано вперше
+          headers:
+            Location:
+              schema: { type: string, example: /items/1/photo }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /search:
+    get:
+      tags: [Search]
+      summary: Пошук речі за ідентифікатором (форма SearchForm)
+      operationId: searchItem
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: includePhoto
+          in: query
+          required: false
+          description: Якщо передано (чекбокс надсилає `on`), у відповіді буде `photoUrl`
+          schema: { type: string, example: 'on' }
+      responses:
+        '200':
+          description: Знайдена річ
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /RegisterForm.html:
+    get:
+      tags: [Forms]
+      summary: HTML-форма реєстрації речі
+      responses:
+        '200':
+          description: Сторінка з формою
+          content:
+            text/html: { schema: { type: string } }
+
+  /SearchForm.html:
+    get:
+      tags: [Forms]
+      summary: HTML-форма пошуку речі
+      responses:
+        '200':
+          description: Сторінка з формою
+          content:
+            text/html: { schema: { type: string } }
+
+  /health:
+    get:
+      tags: [Service]
+      summary: Стан сервера і бази даних
+      responses:
+        '200':
+          description: Усе працює
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  database: { type: string, example: up }
+        '503':
+          description: База даних недоступна
+
+components:
+  parameters:
+    ItemId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+
+  schemas:
+    Item:
+      type: object
+      required: [id, name, description]
+      properties:
+        id: { type: integer, example: 1, readOnly: true }
+        name: { type: string, maxLength: 100, example: Ноутбук Lenovo }
+        description: { type: string, maxLength: 1000, example: Аудиторія 214 }
+        photoUrl:
+          type: string
+          nullable: true
+          example: /items/1/photo
+          readOnly: true
+          description: Немає у відповіді пошуку без includePhoto
+    ItemPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: string, maxLength: 1000 }
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, example: ITEM_NOT_FOUND }
+        message: { type: string, example: Річ з id 7 не знайдено }
+
+  responses:
+    BadRequest:
+      description: Некоректні дані запиту
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Річ або фото не знайдено
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooLarge:
+      description: Фото більше за 5 МБ
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UnsupportedMediaType:
+      description: Неправильний Content-Type тіла запиту
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    MethodNotAllowed:
+      description: Метод не підтримується для цього шляху
+      headers:
+        Allow:
+          schema: { type: string, example: 'GET, PATCH, DELETE' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InternalError:
+      description: Внутрішня помилка сервера
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
