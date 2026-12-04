@@ -116,6 +116,55 @@ function createItemsRouter(photosDir) {
       'PATCH',
     ]));
 
+  router.route('/:id/photo')
+    .get(async (req, res, next) => {
+      const row = await getItemOr404(parseId(req.params.id));
+      if (!row.photo_file) {
+        throw new HttpError(404, 'PHOTO_NOT_FOUND', `У речі з id ${row.id} ще немає фото`);
+      }
+      const options = {
+        root: photosDir,
+        headers: { 'Content-Type': row.photo_type, 'X-Content-Type-Options': 'nosniff' },
+      };
+      res.sendFile(row.photo_file, options, (err) => {
+        if (!err) return;
+        if (err.code === 'ENOENT') {
+          return next(new HttpError(404, 'PHOTO_NOT_FOUND', `Файл фото речі з id ${row.id} не знайдено`));
+        }
+        next(err);
+      });
+    })
+    .put(requireMultipart, upload.single('photo'), async (req, res) => {
+      const id = parseId(req.params.id);
+      if (!req.file) {
+        throw new HttpError(400, 'PHOTO_REQUIRED', 'Передайте файл у полі photo');
+      }
+      checkAllowedFields(req.body || {}, []);
+      const photoType = checkPhoto(req.file);
+      const photoFile = await savePhoto(photosDir, req.file.buffer, photoType);
+
+      let result;
+      try {
+        result = await repo.setPhoto(id, photoFile, photoType);
+      } catch (err) {
+        await removePhoto(photosDir, photoFile);
+        throw err;
+      }
+      if (!result) {
+        await removePhoto(photosDir, photoFile);
+        throw new HttpError(404, 'ITEM_NOT_FOUND', `Річ з id ${id} не знайдено`);
+      }
+
+      await removePhoto(photosDir, result.oldFile);
+      if (result.oldFile) {
+        res.status(200);
+      } else {
+        res.status(201).location(`/items/${id}/photo`);
+      }
+      res.json(repo.toItem(result.row));
+    })
+    .all(methodNotAllowed(['GET', 'HEAD', 'PUT']));
+
   return router;
 }
 

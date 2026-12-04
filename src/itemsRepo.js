@@ -34,10 +34,23 @@ function update(id, name, description) {
   );
 }
 
+function setPhoto(id, photoFile, photoType) {
+  return db.tx(async (t) => {
+    const old = await t.oneOrNone('SELECT photo_file FROM items WHERE id = $1 FOR UPDATE', [id]);
+    if (!old) return null;
+    const row = await t.one(
+      'UPDATE items SET photo_file = $2, photo_type = $3 WHERE id = $1 RETURNING *',
+      [id, photoFile, photoType]
+    );
+    return { row, oldFile: old.photo_file };
+  });
+}
+
 module.exports = {
   toItem,
   create,
   findAll,
   findById,
   update,
+  setPhoto,
 };
