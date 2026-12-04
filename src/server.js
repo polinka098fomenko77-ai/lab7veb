@@ -8,6 +8,7 @@ const YAML = require('yaml');
 const { parseArgs } = require('./cli');
 const db = require('./db');
 const formsRouter = require('./routes/forms');
+const { createItemsRouter } = require('./routes/items');
 const { methodNotAllowed, notFound, errorHandler } = require('./errors');
 
 const { host, port, photosDir } = parseArgs();
@@ -21,6 +22,7 @@ const openapi = YAML.parse(fs.readFileSync(path.join(__dirname, '..', 'openapi.y
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
 
 app.use(formsRouter);
+app.use('/items', createItemsRouter(photosDir));
 
 app.route('/health').get(async (req, res) => {
   try {

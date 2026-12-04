@@ -11,13 +11,13 @@ function methodNotAllowed(allowed) {
     res.set('Allow', allowed.join(', '));
     res.status(405).json({
       error: 'METHOD_NOT_ALLOWED',
-      message: `Метод ${req.method} не підтримується для ${req.path}. Дозволено: ${allowed.join(', ')}`,
+      message: `Метод ${req.method} не підтримується для ${req.originalUrl.split('?')[0]}. Дозволено: ${allowed.join(', ')}`,
     });
   };
 }
 
 function notFound(req, res) {
-  res.status(404).json({ error: 'NOT_FOUND', message: `Шлях ${req.path} не існує` });
+  res.status(404).json({ error: 'NOT_FOUND', message: `Шлях ${req.originalUrl.split('?')[0]} не існує` });
 }
 
 function errorHandler(err, req, res, next) {
@@ -31,6 +31,9 @@ function errorHandler(err, req, res, next) {
   }
   if (err.code === 'LIMIT_FILE_SIZE') {
     return res.status(413).json({ error: 'PHOTO_TOO_LARGE', message: 'Фото має бути не більше 5 МБ' });
+  }
+  if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+    return res.status(400).json({ error: 'INVALID_FIELD', message: `Файл можна передати лише у полі photo, отримано: ${err.field}` });
   }
   if (err.name === 'MulterError') {
     return res.status(400).json({ error: 'INVALID_FIELD', message: `Помилка у даних форми: ${err.field || err.message}` });
