@@ -22,8 +22,34 @@ docker compose up --build
 Сервер: http://localhost:3000 (порт — `SERVER_PORT` у `.env`).
 Перевірка стану: http://localhost:3000/health.
 
+Сторінки:
+
+- http://localhost:3000/RegisterForm.html — форма реєстрації речі
+- http://localhost:3000/SearchForm.html — форма пошуку за ідентифікатором
+- http://localhost:3000/docs — документація API (Swagger UI)
+
 Зупинити: `docker compose down`. Дані та фото зберігаються в томах `db-data` і `photos`
 і не зникають після перезапуску. `docker compose down --volumes` видаляє їх разом із томами.
+
+## Розробка і налагодження
+
+У контейнері сервер запускається через `nodemon` (`npm run dev`). Папки `src` і `public`
+та файл `openapi.yaml` підключені в контейнер з комп'ютера, тому після збереження змін
+сервер перезапускається сам, без `docker compose up --build`.
+
+Node.js запускається з `--inspect=0.0.0.0:9229`, порт 9229 відкритий назовні.
+Підключення дебагера Chrome: `chrome://inspect` → Configure… → `localhost:9229` →
+у розділі Remote Target натиснути **inspect**.
+
+## Postman
+
+Колекція: `postman/collection.json` (File → Import). Змінна `baseUrl` = `http://localhost:3000`.
+Тестові файли лежать у `postman/`: `photo.png`, `photo.jpg`, `not-image.txt`.
+Файл для перевірки ліміту 5 МБ (код 413) не зберігається в репозиторії, його треба створити:
+
+```bash
+head -c 6000000 /dev/urandom > postman/big.bin
+```
 
 ## Аргументи командного рядка
 
