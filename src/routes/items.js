@@ -40,10 +40,22 @@ function checkAllowedFields(body, allowed) {
   }
 }
 
+async function getItemOr404(id) {
+  const row = await repo.findById(id);
+  if (!row) {
+    throw new HttpError(404, 'ITEM_NOT_FOUND', `Річ з id ${id} не знайдено`);
+  }
+  return row;
+}
+
 function createItemsRouter(photosDir) {
   const router = express.Router();
 
   router.route('/')
+    .get(async (req, res) => {
+      const rows = await repo.findAll();
+      res.json(rows.map(repo.toItem));
+    })
     .post(requireMultipart, upload.single('photo'), async (req, res) => {
       const body = req.body || {};
       checkAllowedFields(body, ['inventory_name', 'description']);
@@ -68,7 +80,17 @@ function createItemsRouter(photosDir) {
       res.status(201).location(`/items/${row.id}`).json(repo.toItem(row));
     })
     .all(methodNotAllowed([
+      'GET', 'HEAD',
       'POST',
+    ]));
+
+  router.route('/:id')
+    .get(async (req, res) => {
+      const row = await getItemOr404(parseId(req.params.id));
+      res.json(repo.toItem(row));
+    })
+    .all(methodNotAllowed([
+      'GET', 'HEAD',
     ]));
 
   return router;
@@ -77,4 +99,5 @@ function createItemsRouter(photosDir) {
 module.exports = {
   createItemsRouter,
   parseId,
+  getItemOr404,
 };

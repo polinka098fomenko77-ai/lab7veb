@@ -16,7 +16,17 @@ function create(name, description, photoFile, photoType) {
   );
 }
 
+function findAll() {
+  return db.any('SELECT * FROM items ORDER BY id');
+}
+
+function findById(id) {
+  return db.oneOrNone('SELECT * FROM items WHERE id = $1', [id]);
+}
+
 module.exports = {
   toItem,
   create,
+  findAll,
+  findById,
 };
