@@ -46,6 +46,10 @@ function setPhoto(id, photoFile, photoType) {
   });
 }
 
+function remove(id) {
+  return db.oneOrNone('DELETE FROM items WHERE id = $1 RETURNING photo_file', [id]);
+}
+
 module.exports = {
   toItem,
   create,
@@ -53,4 +57,5 @@ module.exports = {
   findById,
   update,
   setPhoto,
+  remove,
 };

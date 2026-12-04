@@ -111,9 +111,19 @@ function createItemsRouter(photosDir) {
       }
       res.json(repo.toItem(row));
     })
+    .delete(async (req, res) => {
+      const id = parseId(req.params.id);
+      const deleted = await repo.remove(id);
+      if (!deleted) {
+        throw new HttpError(404, 'ITEM_NOT_FOUND', `Річ з id ${id} не знайдено`);
+      }
+      await removePhoto(photosDir, deleted.photo_file);
+      res.status(204).end();
+    })
     .all(methodNotAllowed([
       'GET', 'HEAD',
       'PATCH',
+      'DELETE',
     ]));
 
   router.route('/:id/photo')
