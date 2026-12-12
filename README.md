@@ -43,7 +43,7 @@ Node.js запускається з `--inspect=0.0.0.0:9229`, порт 9229 ві
 
 ## Postman
 
-Колекція: `postman/collection.json` (File → Import). Змінна `baseUrl` = `http://localhost:3000`.
+Колекція: `collection.json` у корені репозиторію (File → Import). Змінна `baseUrl` = `http://localhost:3000`.
 Тестові файли лежать у `postman/`: `photo.png`, `photo.jpg`, `not-image.txt`.
 Файл для перевірки ліміту 5 МБ (код 413) не зберігається в репозиторії, його треба створити:
 
